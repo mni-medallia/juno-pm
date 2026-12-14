@@ -6,13 +6,13 @@
 
 _The public share URL from your build tool. No share URL? A screenshot of the working flow is fine, the prompt is what is assessed._
 
-_____
+[`translation-readiness-check.html`](translation-readiness-check.html), a one-screen static page (open it in a browser). Build brief and prompt: [`prototype-brief.md`](prototype-brief.md). _Public share URL: to add._
 
 ## What it demonstrates
 
 _The one flow this prototype proves._
 
-_____
+A consultant uploads a customer's returned translation file and, before anything is imported, sees one verdict ("Fix 7 of 142 rows before import") and only the rows that need fixing: missing, misaligned, tag or placeholder mismatches, truncated, changed keys, and altered do-not-translate terms, each with a suggested fix. It tests whether they'd trust the report enough to skip checking every row by hand. Synthetic data, German and Arabic (right-to-left) samples.
 
 ## Debrief
 

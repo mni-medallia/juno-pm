@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Translation readiness check (prototype)</title>
+<style>
+  :root {
+    --ink: #1f2328; --muted: #656d76; --line: #d0d7de; --bg: #f6f8fa; --card: #fff;
+    --bad: #b42318; --bad-bg: #fef3f2; --warn: #9a6700; --warn-bg: #fff8e1;
+    --info: #0b5cad; --info-bg: #eef6ff; --ok: #1a7f37; --ok-bg: #edfaef;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 48px; }
+  .proto { font-size: 12px; color: var(--muted); border: 1px dashed var(--line); display: inline-block; padding: 2px 8px; border-radius: 4px; margin-bottom: 12px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 16px; }
+  .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 24px; }
+  .meta label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+  .meta .v { font-weight: 600; }
+  select { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .verdict { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; border-radius: 8px; padding: 16px; margin-top: 16px; border: 1px solid; }
+  .verdict.bad { background: var(--bad-bg); border-color: #f4c7c3; }
+  .verdict.ok { background: var(--ok-bg); border-color: #b7e4c0; }
+  .verdict .big { font-size: 22px; font-weight: 700; }
+  .verdict.bad .big { color: var(--bad); }
+  .verdict.ok .big { color: var(--ok); }
+  .verdict .sub { color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px; cursor: pointer; font: inherit; }
+  .chip[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .chip .n { font-weight: 700; margin-left: 4px; }
+  .chip.bad .n { color: var(--bad); } .chip.warn .n { color: var(--warn); } .chip.info .n { color: var(--info); }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px; border-top: 1px solid var(--line); }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; border-top: none; }
+  td.num { color: var(--muted); white-space: nowrap; }
+  code { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); padding: 1px 4px; border-radius: 4px; }
+  .txt { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; }
+  .empty { color: var(--bad); font-style: italic; font-family: system-ui, sans-serif; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 4px; white-space: nowrap; }
+  .tag.bad { color: var(--bad); background: var(--bad-bg); }
+  .tag.warn { color: var(--warn); background: var(--warn-bg); }
+  .tag.info { color: var(--info); background: var(--info-bg); }
+  .why { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 16px; }
+  button.btn { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .legend { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  dialog { border: 1px solid var(--line); border-radius: 8px; padding: 20px; max-width: 440px; }
+  dialog::backdrop { background: rgba(0,0,0,.3); }
+  dialog h2 { font-size: 16px; margin: 0 0 8px; }
+  dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="proto">Prototype · synthetic data · nothing is imported</div>
+  <h1>Translation readiness check</h1>
+  <div style="color:var(--muted)">Checks a returned translation file against the current survey before anything is imported.</div>
+
+  <div class="card meta">
+    <div><label>Survey</label><div class="v">Store Visit Survey · source v4</div></div>
+    <div><label for="file">Returned file</label>
+      <select id="file">
+        <option value="de">returned_de-DE_round2.xlsx</option>
+        <option value="ar">returned_ar-SA_round1.xlsx</option>
+      </select>
+    </div>
+    <div><label>Language</label><div class="v" id="lang"></div></div>
+    <div><label>Rows matched</label><div class="v" id="matched"></div></div>
+  </div>
+
+  <div class="verdict" id="verdict"></div>
+
+  <div class="card">
+    <div class="chips" id="chips"></div>
+    <div class="legend"><span class="tag bad">Blocks import</span> must be fixed · <span class="tag warn">Needs review</span> the check can't decide · <span class="tag info">Info</span> doesn't block</div>
+    <table>
+      <thead><tr><th>Row</th><th>Key</th><th>Source (EN)</th><th>Returned</th><th>Issue</th><th>Suggested fix</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <div class="actions">
+    <button class="btn" id="dl">Download fix list for translator</button>
+    <button class="btn primary" id="imp">Import clean rows</button>
+  </div>
+</div>
+
+<dialog id="confirm">
+  <h2 id="cTitle"></h2>
+  <div id="cBody"></div>
+  <div class="row">
+    <button class="btn" id="cCancel">Cancel</button>
+    <button class="btn primary" id="cOk">Import</button>
+  </div>
+</dialog>
+
+<script>
+const TYPES = {
+  missing:   { label: "Missing translation", sev: "bad" },
+  misalign:  { label: "Misaligned row",      sev: "bad" },
+  tags:      { label: "Tag / placeholder mismatch", sev: "bad" },
+  trunc:     { label: "Likely truncated",    sev: "bad" },
+  key:       { label: "Key changed since last round", sev: "bad" },
+  dnt:       { label: "Do-not-translate term changed", sev: "bad" },
+  review:    { label: "Needs review",        sev: "warn" },
+  dup:       { label: "Duplicate source",    sev: "info" }
+};
+
+const FILES = {
+  de: {
+    lang: "German (de-DE)", total: 142, dir: "ltr",
+    issues: [
+      { row: 12, key: "q_nps", type: "tags",
+        src: "How likely are you to recommend {brand} to a friend?",
+        ret: "Wie wahrscheinlich ist es, dass Sie uns einem Freund empfehlen?",
+        why: "Placeholder {brand} is in the source but not in the translation.",
+        fix: "Add {brand} back where the store name belongs." },
+      { row: 27, key: "q_staff_html", type: "tags",
+        src: "<b>How helpful</b> was our staff?",
+        ret: "<b>Wie hilfsbereit war unser Personal?",
+        why: "Opening <b> has no closing </b>. The rest of the page would render bold.",
+        fix: "Close the tag after “Wie hilfsbereit”." },
+      { row: 41, key: "q_wait_time", type: "missing",
+        src: "How long did you wait to be served?", ret: "",
+        why: "Cell is empty.", fix: "Send back to translator." },
+      { row: 58, key: "q_checkout", type: "misalign",
+        src: "How easy was it to pay at checkout?",
+        ret: "Wie einfach war das Parken?",
+        why: "Same text as the translation for key q_parking (row 59). Rows may have shifted.",
+        fix: "Check rows 58–60 against their keys. Ask the translator to keep the Key column." },
+      { row: 63, key: "intro_block_html", type: "trunc",
+        src: "<p>Thank you for visiting us today. Your feedback helps our team improve every store. The survey takes about three minutes.</p>",
+        ret: "<p>Vielen Dank für Ihren heutigen Besuch. Ihr Feedback hilft unserem Team, jede Filiale zu verbe",
+        why: "Ends mid-word with no closing </p>. Returned text is 64% of the expected length.",
+        fix: "Ask for the full block. Check the cell character limit in the export." },
+      { row: 88, key: "q_product", type: "key",
+        src: "Did you find the product you were looking for?",
+        ret: "Haben Sie das gesuchte Produkt gefunden?",
+        why: "Key q_product was in round 1 but isn't in source v4. v4 has q_product_v2 with the same English text.",
+        fix: "Map this translation to q_product_v2 so it doesn't vanish on import." },
+      { row: 102, key: "loyalty_cta", type: "dnt",
+        src: "Join ShopRight Rewards to earn points.",
+        ret: "Treten Sie ShopRight Prämien bei und sammeln Sie Punkte.",
+        why: "“ShopRight Rewards” is on the do-not-translate list.",
+        fix: "Keep “ShopRight Rewards” in English." },
+      { row: 131, key: "q_comments_mobile", type: "dup",
+        src: "Is there anything else you'd like to tell us?",
+        ret: "Gibt es noch etwas, das Sie uns mitteilen möchten?",
+        why: "Same source text as q_comments_web (row 130). Translated and paid for twice.",
+        fix: "Reuse one translation for both keys next round." }
+    ]
+  },
+  ar: {
+    lang: "Arabic (ar-SA) · right-to-left", total: 142, dir: "rtl",
+    issues: [
+      { row: 12, key: "q_nps", type: "tags",
+        src: "How likely are you to recommend {brand} to a friend?",
+        ret: "ما مدى احتمال أن توصي بنا لصديق؟",
+        why: "Placeholder {brand} is in the source but not in the translation.",
+        fix: "Add {brand} back." },
+      { row: 27, key: "q_staff_html", type: "tags",
+        src: "<b>How helpful</b> was our staff?",
+        ret: "</b>ما مدى<b> تعاون موظفينا؟",
+        why: "Closing </b> comes before opening <b>. Common when right-to-left text is edited around tags in a spreadsheet.",
+        fix: "Put <b> before “ما مدى” and </b> after it." },
+      { row: 41, key: "q_wait_time", type: "missing",
+        src: "How long did you wait to be served?", ret: "",
+        why: "Cell is empty.", fix: "Send back to translator." },
+      { row: 44, key: "q_wait_ok", type: "missing",
+        src: "Was the wait time acceptable?", ret: "",
+        why: "Cell is empty.", fix: "Send back to translator." },
+      { row: 58, key: "q_checkout", type: "misalign",
+        src: "How easy was it to pay at checkout?",
+        ret: "ما مدى سهولة ركن السيارة؟",
+        why: "Same text as the translation for key q_parking (row 59). Rows 58–61 look shifted by one.",
+        fix: "Re-align rows 58–61 by key. Ask the translator to keep the Key column." },
+      { row: 59, key: "q_parking", type: "misalign",
+        src: "How easy was it to park?",
+        ret: "هل كان المتجر نظيفاً؟",
+        why: "Same text as the translation for key q_clean (row 60).",
+        fix: "Part of the shift starting at row 58." },
+      { row: 63, key: "intro_block_html", type: "trunc",
+        src: "<p>Thank you for visiting us today. Your feedback helps our team improve every store. The survey takes about three minutes.</p>",
+        ret: "<p>شكراً لزيارتكم اليوم. ملاحظاتكم تساعد فريق",
+        why: "No closing </p>. Returned text is 55% of the expected length.",
+        fix: "Ask for the full block." },
+      { row: 102, key: "loyalty_cta", type: "dnt",
+        src: "Join ShopRight Rewards to earn points.",
+        ret: "انضم إلى مكافآت شوب رايت لكسب النقاط.",
+        why: "“ShopRight Rewards” is on the do-not-translate list but was transliterated.",
+        fix: "Keep “ShopRight Rewards” in Latin script." },
+      { row: 104, key: "loyalty_terms", type: "review",
+        src: "ShopRight Rewards terms apply (see page 2).",
+        ret: "تنطبق شروط ShopRight Rewards (انظر الصفحة 2).",
+        why: "English name and parentheses inside right-to-left text may display in the wrong order. The check can't tell without rendering it.",
+        fix: "Look at this row in the test link during UAT." },
+      { row: 131, key: "q_comments_mobile", type: "dup",
+        src: "Is there anything else you'd like to tell us?",
+        ret: "هل هناك أي شيء آخر تود إخبارنا به؟",
+        why: "Same source text as q_comments_web (row 130). Translated and paid for twice.",
+        fix: "Reuse one translation for both keys next round." }
+    ]
+  }
+};
+
+let current = "de", filter = null;
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function render() {
+  const f = FILES[current];
+  const blocking = f.issues.filter(i => TYPES[i.type].sev === "bad");
+  const blockingRows = new Set(blocking.map(i => i.row)).size;
+  const reviewRows = new Set(f.issues.filter(i => i.type === "review").map(i => i.row)).size;
+  const clean = f.total - blockingRows - reviewRows;
+  $("lang").textContent = f.lang;
+  $("matched").textContent = `${f.total} of ${f.total} by key`;
+
+  const v = $("verdict");
+  if (blockingRows) {
+    v.className = "verdict bad";
+    v.innerHTML = `<div class="big">Fix ${blockingRows} of ${f.total} rows before import</div>
+      <div class="sub">${[`${clean} rows ready`, reviewRows && `${reviewRows} to review in UAT`, (f.issues.length - blocking.length - reviewRows) && `${f.issues.length - blocking.length - reviewRows} info`].filter(Boolean).join(" · ")}</div>`;
+  } else {
+    v.className = "verdict ok";
+    v.innerHTML = `<div class="big">Ready to import</div><div class="sub">${f.total} rows checked</div>`;
+  }
+
+  const counts = {};
+  f.issues.forEach(i => counts[i.type] = (counts[i.type] || 0) + 1);
+  $("chips").innerHTML =
+    `<button class="chip" aria-pressed="${filter === null}" data-t="">All issues<span class="n">${f.issues.length}</span></button>` +
+    Object.keys(TYPES).filter(t => counts[t]).map(t =>
+      `<button class="chip ${TYPES[t].sev}" aria-pressed="${filter === t}" data-t="${t}">${TYPES[t].label}<span class="n">${counts[t]}</span></button>`
+    ).join("");
+  document.querySelectorAll(".chip").forEach(b => b.onclick = () => { filter = b.dataset.t || null; render(); });
+
+  $("rows").innerHTML = f.issues.filter(i => !filter || i.type === filter).map(i => {
+    const t = TYPES[i.type];
+    return `<tr>
+      <td class="num">${i.row}</td>
+      <td><code>${esc(i.key)}</code></td>
+      <td class="txt">${esc(i.src)}</td>
+      <td class="txt" dir="${i.ret ? f.dir : "ltr"}">${i.ret ? esc(i.ret) : '<span class="empty">(empty)</span>'}</td>
+      <td><span class="tag ${t.sev}">${t.label}</span><div class="why">${esc(i.why)}</div></td>
+      <td>${esc(i.fix)}</td>
+    </tr>`;
+  }).join("");
+
+  $("imp").textContent = `Import ${clean} clean rows`;
+}
+
+$("file").onchange = e => { current = e.target.value; filter = null; render(); };
+$("dl").onclick = () => alert("Prototype: the fix list download isn't built yet.");
+$("imp").onclick = () => {
+  const f = FILES[current];
+  const blockingRows = new Set(f.issues.filter(i => TYPES[i.type].sev === "bad").map(i => i.row)).size;
+  const reviewRows = new Set(f.issues.filter(i => i.type === "review").map(i => i.row)).size;
+  $("cTitle").textContent = `Import ${f.total - blockingRows - reviewRows} rows into source v4?`;
+  $("cBody").textContent = `${blockingRows} rows with blocking issues and ${reviewRows} rows to review stay out until they're fixed. Imported translations go to the sandbox, not live.`;
+  $("confirm").showModal();
+};
+$("cCancel").onclick = () => $("confirm").close();
+$("cOk").onclick = () => { $("confirm").close(); alert("Prototype: import isn't connected. Nothing was changed."); };
+render();
+</script>
+</body>
+</html>
