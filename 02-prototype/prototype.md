@@ -6,7 +6,7 @@
 
 _The public share URL from your build tool. No share URL? A screenshot of the working flow is fine, the prompt is what is assessed._
 
-[`translation-readiness-check.html`](translation-readiness-check.html), a one-screen static page (open it in a browser). Build brief and prompt: [`prototype-brief.md`](prototype-brief.md). _Public share URL: to add._
+[`translation-readiness-check.html`](translation-readiness-check.html), a one-screen static page (open it in a browser). Build brief and prompt: [`prototype-brief.md`](prototype-brief.md). **Live prototype:** https://htmlpreview.github.io/?https://github.com/mni-medallia/juno-pm/blob/main/02-prototype/translation-readiness-check.html
 
 ## What it demonstrates
 
